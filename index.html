@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workout Task App</title>
+    <style>
+        :root {
+            --primary: #3498db;
+            --secondary: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --dark: #34495e;
+            --light: #ecf0f1;
+            --gray: #95a5a6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background-color: var(--dark);
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .user-switch {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        select, button, input, textarea {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+        
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background-color: #2980b9;
+        }
+        
+        button.danger {
+            background-color: var(--danger);
+        }
+        
+        button.danger:hover {
+            background-color: #c0392b;
+        }
+        
+        button.success {
+            background-color: var(--secondary);
+        }
+        
+        button.success:hover {
+            background-color: #27ae60;
+        }
+        
+        button.warning {
+            background-color: var(--warning);
+        }
+        
+        button.warning:hover {
+            background-color: #e67e22;
+        }
+        
+        .nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .nav button {
+            flex: 1;
+        }
+        
+        .page {
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        h2 {
+            margin-bottom: 15px;
+            color: var(--dark);
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 10px;
+        }
+        
+        .rank-item, .task-item {
+            background: var(--light);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .task-list {
+            margin-top: 15px;
+        }
+        
+        .task-item {
+            background: white;
+            border-left: 4px solid var(--primary);
+        }
+        
+        .task-item.done {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            font-family: monospace;
+        }
+        
+        .rank-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+        
+        .user-rank {
+            font-weight: bold;
+            color: var(--primary);
+            margin-left: 10px;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 4px;
+            color: white;
+            background-color: var(--secondary);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.error {
+            background-color: var(--danger);
+        }
+        
+        .notification.warning {
+            background-color: var(--warning);
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 20px;
+            color: var(--gray);
+            font-style: italic;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .edit-form {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        
+        .edit-form input {
+            flex: 1;
+        }
+        
+        @media (max-width: 768px) {
+            .rank-selector {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            header {
+                flex-direction: column;
+                gap: 15px;
+                align-items: flex-start;
+            }
+            
+            .task-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Workout Task App</h1>
+            <div class="user-switch">
+                <label for="user-select">Current User:</label>
+                <select id="user-select">
+                    <option value="Hossain Ahnaf">Hossain Ahnaf</option>
+                    <option value="Hasan Ashab">Hasan Ashab</option>
+                </select>
+            </div>
+        </header>
+        
+        <div class="nav">
+            <button id="home-btn">Home</button>
+            <button id="ranks-btn">Ranks</button>
+            <button id="storage-btn">LocalStorage</button>
+        </div>
+        
+        <!-- Home Page -->
+        <section id="home-page" class="page active">
+            <h2>Home</h2>
+            <div class="user-info">
+                <p>Current user: <span id="current-user-name"></span> (Rank: <span id="current-user-rank" class="user-rank">none</span>)</p>
+                <div class="rank-selector">
+                    <label for="rank-select">Select Rank:</label>
+                    <select id="rank-select"></select>
+                    <button id="save-rank-btn">Save Rank</button>
+                </div>
+            </div>
+            <div class="tasks-container">
+                <h3>Today's Tasks</h3>
+                <div id="tasks-list"></div>
+            </div>
+        </section>
+        
+        <!-- Ranks Page -->
+        <section id="ranks-page" class="page">
+            <h2>Manage Ranks</h2>
+            <div class="form-group">
+                <input type="text" id="new-rank-name" placeholder="New rank name">
+                <button id="add-rank-btn">Add Rank</button>
+            </div>
+            <div id="ranks-list"></div>
+        </section>
+        
+        <!-- LocalStorage Page -->
+        <section id="storage-page" class="page">
+            <h2>LocalStorage Management</h2>
+            <div class="form-group">
+                <button id="copy-data-btn">Copy All Data to Clipboard</button>
+            </div>
+            <div class="form-group">
+                <label for="import-data">Import Data (paste JSON here):</label>
+                <textarea id="import-data"></textarea>
+            </div>
+            <div class="form-group">
+                <button id="import-btn">Import Data</button>
+            </div>
+        </section>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // App Constants
+        const USERS = {
+            HOSSAIN: 'Hossain Ahnaf',
+            HASAN: 'Hasan Ashab'
+        };
+
+        const STORAGE_KEYS = {
+            USERS: 'workout_app_users',
+            RANKS: 'workout_app_ranks',
+            COMPLETIONS: 'workout_app_completions'
+        };
+
+        // App State
+        let currentUser = USERS.HOSSAIN;
+        let currentPage = 'home';
+
+        // DOM Elements
+        const userSelect = document.getElementById('user-select');
+        const homeBtn = document.getElementById('home-btn');
+        const ranksBtn = document.getElementById('ranks-btn');
+        const storageBtn = document.getElementById('storage-btn');
+        const homePage = document.getElementById('home-page');
+        const ranksPage = document.getElementById('ranks-page');
+        const storagePage = document.getElementById('storage-page');
+        const currentUserName = document.getElementById('current-user-name');
+        const currentUserRank = document.getElementById('current-user-rank');
+        const rankSelect = document.getElementById('rank-select');
+        const saveRankBtn = document.getElementById('save-rank-btn');
+        const tasksList = document.getElementById('tasks-list');
+        const newRankName = document.getElementById('new-rank-name');
+        const addRankBtn = document.getElementById('add-rank-btn');
+        const ranksList = document.getElementById('ranks-list');
+        const copyDataBtn = document.getElementById('copy-data-btn');
+        const importData = document.getElementById('import-data');
+        const importBtn = document.getElementById('import-btn');
+        const notification = document.getElementById('notification');
+
+        // Initialize the application
+        function initApp() {
+            // Set up event listeners
+            userSelect.addEventListener('change', handleUserChange);
+            homeBtn.addEventListener('click', () => showPage('home'));
+            ranksBtn.addEventListener('click', () => showPage('ranks'));
+            storageBtn.addEventListener('click', () => showPage('storage'));
+            saveRankBtn.addEventListener('click', handleSaveRank);
+            addRankBtn.addEventListener('click', handleAddRank);
+            copyDataBtn.addEventListener('click', handleCopyData);
+            importBtn.addEventListener('click', handleImportData);
+            
+            // Initialize data if not exists
+            initializeData();
+            
+            // Load initial data
+            loadUserData();
+            renderHomePage();
+            renderRanksPage();
+        }
+
+        // Show notification function (replaces alert)
+        function showNotification(message, isError = false, isWarning = false) {
+            notification.textContent = message;
+            notification.className = 'notification';
+            
+            if (isError) {
+                notification.classList.add('error');
+            } else if (isWarning) {
+                notification.classList.add('warning');
+            }
+            
+            notification.classList.add('show');
+            
+            // Hide after 3 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Data initialization
+        function initializeData() {
+            // Initialize users if not exists
+            if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+                const users = {
+                    [USERS.HOSSAIN]: { rank: 'none' },
+                    [USERS.HASAN]: { rank: 'none' }
+                };
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            }
+            
+            // Initialize ranks if not exists
+            if (!localStorage.getItem(STORAGE_KEYS.RANKS)) {
+                const ranks = [
+                    { 
+                        id: 1, 
+                        name: 'Beginner', 
+                        tasks: [
+                            { id: 1, name: '10 Push-ups' },
+                            { id: 2, name: '20 Squats' }
+                        ] 
+                    },
+                    { 
+                        id: 2, 
+                        name: 'Intermediate', 
+                        tasks: [
+                            { id: 3, name: '20 Push-ups' },
+                            { id: 4, name: '30 Squats' },
+                            { id: 5, name: '1-minute Plank' }
+                        ] 
+                    }
+                ];
+                localStorage.setItem(STORAGE_KEYS.RANKS, JSON.stringify(ranks));
+            }
+            
+            // Initialize completions if not exists
+            if (!localStorage.getItem(STORAGE_KEYS.COMPLETIONS)) {
+                localStorage.setItem(STORAGE_KEYS.COMPLETIONS, JSON.stringify({}));
+            }
+        }
+
+        // Data management functions
+        function getData(key) {
+            return JSON.parse(localStorage.getItem(key)) || {};
+        }
+
+        function setData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        // User management
+        function loadUserData() {
+            currentUser = userSelect.value;
+            currentUserName.textContent = currentUser;
+            
+            // Load user's rank
+            const users = getData(STORAGE_KEYS.USERS);
+            const userRank = users[currentUser]?.rank || 'none';
+            currentUserRank.textContent = userRank;
+            
+            // Update rank selector
+            updateRankSelector(userRank);
+        }
+
+        function updateRankSelector(selectedRank) {
+            // Clear existing options
+            rankSelect.innerHTML = '';
+            
+            // Add 'none' option
+            const noneOption = document.createElement('option');
+            noneOption.value = 'none';
+            noneOption.textContent = 'None';
+            noneOption.selected = selectedRank === 'none';
+            rankSelect.appendChild(noneOption);
+            
+            // Add rank options
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            ranks.forEach(rank => {
+                const option = document.createElement('option');
+                option.value = rank.name;
+                option.textContent = rank.name;
+                option.selected = rank.name === selectedRank;
+                rankSelect.appendChild(option);
+            });
+        }
+
+        // Page navigation
+        function showPage(page) {
+            // Hide all pages
+            homePage.classList.remove('active');
+            ranksPage.classList.remove('active');
+            storagePage.classList.remove('active');
+            
+            // Show selected page
+            currentPage = page;
+            switch (page) {
+                case 'home':
+                    homePage.classList.add('active');
+                    renderHomePage();
+                    break;
+                case 'ranks':
+                    ranksPage.classList.add('active');
+                    renderRanksPage();
+                    break;
+                case 'storage':
+                    storagePage.classList.add('active');
+                    break;
+            }
+        }
+
+        // Render functions
+        function renderHomePage() {
+            // Get user's current rank
+            const users = getData(STORAGE_KEYS.USERS);
+            const userRankName = users[currentUser]?.rank || 'none';
+            
+            // Display user's rank
+            currentUserRank.textContent = userRankName;
+            
+            // Load tasks for the user's rank
+            renderTasks(userRankName);
+        }
+
+        function renderTasks(rankName) {
+            tasksList.innerHTML = '';
+            
+            if (rankName === 'none') {
+                tasksList.innerHTML = '<div class="empty-state">Select a rank to see tasks.</div>';
+                return;
+            }
+            
+            // Get today's date in YYYY-MM-DD format for checking completions
+            const today = new Date().toISOString().split('T')[0];
+            const completions = getData(STORAGE_KEYS.COMPLETIONS);
+            const userCompletions = completions[currentUser] || {};
+            const todayCompletions = userCompletions[today] || [];
+            
+            // Find the rank and its tasks
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            const rank = ranks.find(r => r.name === rankName);
+            
+            if (!rank || !rank.tasks || rank.tasks.length === 0) {
+                tasksList.innerHTML = '<div class="empty-state">No tasks available for this rank.</div>';
+                return;
+            }
+            
+            // Render each task
+            rank.tasks.forEach(task => {
+                // Check if task was completed today
+                const isCompleted = todayCompletions.includes(task.id);
+                
+                // Skip rendering if task is completed today
+                if (isCompleted) return;
+                
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                taskElement.innerHTML = `
+                    <div>
+                        <strong>${task.name}</strong>
+                    </div>
+                    <button class="success done-btn" data-task-id="${task.id}">Done</button>
+                `;
+                tasksList.appendChild(taskElement);
+            });
+            
+            // Add event listeners to done buttons
+            document.querySelectorAll('.done-btn').forEach(btn => {
+                btn.addEventListener('click', handleTaskComplete);
+            });
+            
+            if (tasksList.children.length === 0) {
+                tasksList.innerHTML = '<div class="empty-state">All tasks completed for today! Great job!</div>';
+            }
+        }
+
+        function renderRanksPage() {
+            ranksList.innerHTML = '';
+            
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            
+            if (ranks.length === 0) {
+                ranksList.innerHTML = '<div class="empty-state">No ranks yet. Add your first rank!</div>';
+                return;
+            }
+            
+            ranks.forEach(rank => {
+                const rankElement = document.createElement('div');
+                rankElement.className = 'rank-item';
+                rankElement.innerHTML = `
+                    <div>
+                        <h3>${rank.name}</h3>
+                        <div class="task-list" id="tasks-${rank.id}"></div>
+                    </div>
+                    <div class="task-actions">
+                        <button class="danger delete-rank-btn" data-rank-id="${rank.id}">Delete Rank</button>
+                    </div>
+                `;
+                ranksList.appendChild(rankElement);
+                
+                // Render tasks for this rank
+                renderRankTasks(rank);
+                
+                // Add new task form
+                const newTaskForm = document.createElement('div');
+                newTaskForm.className = 'form-group';
+                newTaskForm.innerHTML = `
+                    <input type="text" placeholder="Task name" class="new-task-name-${rank.id}">
+                    <button class="add-task-btn" data-rank-id="${rank.id}">Add Task</button>
+                `;
+                ranksList.appendChild(newTaskForm);
+            });
+            
+            // Add event listeners
+            document.querySelectorAll('.delete-rank-btn').forEach(btn => {
+                btn.addEventListener('click', handleDeleteRank);
+            });
+            
+            document.querySelectorAll('.add-task-btn').forEach(btn => {
+                btn.addEventListener('click', handleAddTask);
+            });
+        }
+
+        function renderRankTasks(rank) {
+            const tasksContainer = document.getElementById(`tasks-${rank.id}`);
+            tasksContainer.innerHTML = '';
+            
+            if (!rank.tasks || rank.tasks.length === 0) {
+                tasksContainer.innerHTML = '<div class="empty-state">No tasks in this rank yet.</div>';
+                return;
+            }
+            
+            rank.tasks.forEach(task => {
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-item';
+                taskElement.innerHTML = `
+                    <div class="task-name">${task.name}</div>
+                    <div class="task-actions">
+                        <button class="warning edit-task-btn" data-rank-id="${rank.id}" data-task-id="${task.id}">Edit</button>
+                        <button class="danger delete-task-btn" data-rank-id="${rank.id}" data-task-id="${task.id}">Delete</button>
+                    </div>
+                `;
+                tasksContainer.appendChild(taskElement);
+            });
+            
+            // Add event listeners to task buttons
+            document.querySelectorAll('.delete-task-btn').forEach(btn => {
+                btn.addEventListener('click', handleDeleteTask);
+            });
+            
+            document.querySelectorAll('.edit-task-btn').forEach(btn => {
+                btn.addEventListener('click', handleEditTask);
+            });
+        }
+
+        // Event handlers
+        function handleUserChange() {
+            currentUser = userSelect.value;
+            loadUserData();
+            renderHomePage();
+            showNotification(`Switched to ${currentUser}`);
+        }
+
+        function handleSaveRank() {
+            const selectedRank = rankSelect.value;
+            
+            // Update user's rank
+            const users = getData(STORAGE_KEYS.USERS);
+            users[currentUser].rank = selectedRank;
+            setData(STORAGE_KEYS.USERS, users);
+            
+            // Update UI
+            currentUserRank.textContent = selectedRank;
+            renderHomePage();
+            
+            showNotification(`Rank updated to ${selectedRank}`);
+        }
+
+        function handleAddRank() {
+            const name = newRankName.value.trim();
+            
+            if (!name) {
+                showNotification('Please enter a rank name', true);
+                return;
+            }
+            
+            // Check if rank already exists
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            if (ranks.some(rank => rank.name.toLowerCase() === name.toLowerCase())) {
+                showNotification('A rank with this name already exists', true);
+                return;
+            }
+            
+            // Add new rank
+            const newRank = {
+                id: Date.now(), // Simple ID generation
+                name: name,
+                tasks: []
+            };
+            
+            ranks.push(newRank);
+            setData(STORAGE_KEYS.RANKS, ranks);
+            
+            // Clear input and refresh UI
+            newRankName.value = '';
+            renderRanksPage();
+            
+            showNotification(`Rank "${name}" added successfully`);
+        }
+
+        function handleDeleteRank(event) {
+            const rankId = parseInt(event.target.dataset.rankId);
+            
+            // Get all ranks
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            const rankToDelete = ranks.find(r => r.id === rankId);
+            
+            if (!rankToDelete) return;
+            
+            // Update users who had this rank selected
+            const users = getData(STORAGE_KEYS.USERS);
+            for (const userName in users) {
+                if (users[userName].rank === rankToDelete.name) {
+                    users[userName].rank = 'none';
+                }
+            }
+            setData(STORAGE_KEYS.USERS, users);
+            
+            // Find and remove the rank
+            const updatedRanks = ranks.filter(rank => rank.id !== rankId);
+            setData(STORAGE_KEYS.RANKS, updatedRanks);
+            
+            // Refresh UI
+            renderRanksPage();
+            if (currentPage === 'home') {
+                renderHomePage();
+            }
+            
+            showNotification(`Rank "${rankToDelete.name}" deleted successfully`);
+        }
+
+        function handleAddTask(event) {
+            const rankId = parseInt(event.target.dataset.rankId);
+            const nameInput = document.querySelector(`.new-task-name-${rankId}`);
+            
+            const name = nameInput.value.trim();
+            
+            if (!name) {
+                showNotification('Please enter a task name', true);
+                return;
+            }
+            
+            // Get all ranks
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            
+            // Find the rank and add the task
+            const rankIndex = ranks.findIndex(rank => rank.id === rankId);
+            if (rankIndex === -1) return;
+            
+            const newTask = {
+                id: Date.now(), // Simple ID generation
+                name: name
+            };
+            
+            if (!ranks[rankIndex].tasks) {
+                ranks[rankIndex].tasks = [];
+            }
+            
+            ranks[rankIndex].tasks.push(newTask);
+            setData(STORAGE_KEYS.RANKS, ranks);
+            
+            // Clear input and refresh UI
+            nameInput.value = '';
+            renderRanksPage();
+            
+            showNotification(`Task "${name}" added successfully`);
+        }
+
+        function handleEditTask(event) {
+            const rankId = parseInt(event.target.dataset.rankId);
+            const taskId = parseInt(event.target.dataset.taskId);
+            
+            // Get all ranks
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            
+            // Find the rank and task
+            const rankIndex = ranks.findIndex(rank => rank.id === rankId);
+            if (rankIndex === -1) return;
+            
+            const taskIndex = ranks[rankIndex].tasks.findIndex(task => task.id === taskId);
+            if (taskIndex === -1) return;
+            
+            const task = ranks[rankIndex].tasks[taskIndex];
+            
+            // Replace task element with edit form
+            const taskElement = event.target.closest('.task-item');
+            taskElement.innerHTML = `
+                <form class="edit-form">
+                    <input type="text" value="${task.name}" class="edit-task-input">
+                    <button type="submit" class="success">Save</button>
+                    <button type="button" class="cancel-edit-btn">Cancel</button>
+                </form>
+            `;
+            
+            // Focus on input
+            const input = taskElement.querySelector('.edit-task-input');
+           input.focus();
+            input.select();
+            
+            // Handle form submission
+            const form = taskElement.querySelector('form');
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newName = input.value.trim();
+                
+                if (!newName) {
+                    showNotification('Task name cannot be empty', true);
+                    return;
+                }
+                
+                // Update task
+                ranks[rankIndex].tasks[taskIndex].name = newName;
+                setData(STORAGE_KEYS.RANKS, ranks);
+                
+                // Refresh UI
+                renderRanksPage();
+                
+                showNotification('Task updated successfully');
+            });
+            
+            // Handle cancel
+            const cancelBtn = taskElement.querySelector('.cancel-edit-btn');
+            cancelBtn.addEventListener('click', () => {
+                renderRanksPage();
+            });
+        }
+
+        function handleDeleteTask(event) {
+            const rankId = parseInt(event.target.dataset.rankId);
+            const taskId = parseInt(event.target.dataset.taskId);
+            
+            // Get all ranks
+            const ranks = getData(STORAGE_KEYS.RANKS);
+            
+            // Find the rank and remove the task
+            const rankIndex = ranks.findIndex(rank => rank.id === rankId);
+            if (rankIndex === -1) return;
+            
+            const taskToDelete = ranks[rankIndex].tasks.find(t => t.id === taskId);
+            ranks[rankIndex].tasks = ranks[rankIndex].tasks.filter(task => task.id !== taskId);
+            setData(STORAGE_KEYS.RANKS, ranks);
+            
+            // Refresh UI
+            renderRanksPage();
+            
+            showNotification(`Task "${taskToDelete.name}" deleted successfully`);
+        }
+
+        function handleTaskComplete(event) {
+            const taskId = parseInt(event.target.dataset.taskId);
+            
+            // Get today's date in YYYY-MM-DD format
+            const today = new Date().toISOString().split('T')[0];
+            
+            // Update completions
+            const completions = getData(STORAGE_KEYS.COMPLETIONS);
+            if (!completions[currentUser]) {
+                completions[currentUser] = {};
+            }
+            if (!completions[currentUser][today]) {
+                completions[currentUser][today] = [];
+            }
+            
+            // Add task to today's completions
+            completions[currentUser][today].push(taskId);
+            setData(STORAGE_KEYS.COMPLETIONS, completions);
+            
+            // Refresh tasks list
+            const users = getData(STORAGE_KEYS.USERS);
+            const userRank = users[currentUser]?.rank || 'none';
+            renderTasks(userRank);
+            
+            showNotification('Task marked as completed!');
+        }
+
+        function handleCopyData() {
+            // Get all data from localStorage
+            const allData = {
+                users: getData(STORAGE_KEYS.USERS),
+                ranks: getData(STORAGE_KEYS.RANKS),
+                completions: getData(STORAGE_KEYS.COMPLETIONS)
+            };
+            
+            // Copy to clipboard
+            importData.value = JSON.stringify(allData, null, 2);
+            importData.select();
+            document.execCommand('copy');
+            
+            showNotification('All data copied to clipboard!');
+        }
+
+        function handleImportData() {
+            const dataStr = importData.value.trim();
+            
+            if (!dataStr) {
+                showNotification('Please paste data to import', true);
+                return;
+            }
+            
+            try {
+                const data = JSON.parse(dataStr);
+                
+                // Validate data structure
+                if (data.users && data.ranks && data.completions) {
+                    // Import data
+                    setData(STORAGE_KEYS.USERS, data.users);
+                    setData(STORAGE_KEYS.RANKS, data.ranks);
+                    setData(STORAGE_KEYS.COMPLETIONS, data.completions);
+                    
+                    // Refresh UI
+                    loadUserData();
+                    if (currentPage === 'home') {
+                        renderHomePage();
+                    } else if (currentPage === 'ranks') {
+                        renderRanksPage();
+                    }
+                    
+                    showNotification('Data imported successfully!');
+                } else {
+                    showNotification('Invalid data format. Please check your data.', true);
+                }
+            } catch (error) {
+                showNotification('Error parsing JSON: ' + error.message, true);
+            }
+        }
+
+        // Initialize the app when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
